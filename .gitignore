@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Local runtime data & generated gallery (contains user API keys and images)
+data/
+outputs/
+
+# Build artifacts & local Windows shortcuts
+release/
+release-*/
+dist/
+*.lnk
+*.bat
+
+# Logs & environment files
+*.log
+npm-debug.log*
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,39 @@
+{
+  "name": "gpt-image-studio",
+  "productName": "GPT Image Studio",
+  "version": "1.0.0",
+  "description": "本地运行的 GPT 生图与 Agent 协同桌面工作台，支持多站点生图 API 与 LLM 对话工作流",
+  "author": "Mooece",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack:dir": "electron-builder --dir --config.electronDist=node_modules/electron/dist",
+    "dist": "electron-builder --win portable --config.electronDist=node_modules/electron/dist"
+  },
+  "build": {
+    "appId": "com.agy.gptimagestudio",
+    "productName": "GPT Image Studio",
+    "asar": true,
+    "afterPack": "./scripts/embed-icon.js",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "dir"
+      ],
+      "signAndEditExecutable": false
+    }
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8"
+  }
+}

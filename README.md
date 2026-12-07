@@ -45,9 +45,12 @@ npm start
 2. 如需使用 Agent 模式，可将支持对话/工具调用的站点设为聊天站，将生图站点设为生图站（也可以共用同一站点）。
 3. 在对话模式左上角可在「Agent 协同」与「直连生图」之间切换；顶部也可切到「专业生图台」手动调节尺寸、画质、透明背景等详细参数。
 
-### 本地打包（Windows）
+### 本地打包与质量校验
 
 ```bash
+# 运行静态校验（语法、IPC 对称性、DOM ID、密钥扫描）与单元测试
+npm run verify
+
 # 打包免安装目录到 release/win-unpacked/
 npm run pack:dir
 
@@ -55,7 +58,7 @@ npm run pack:dir
 npm run dist
 ```
 
-打包脚本会在 `afterPack` 阶段调用 `scripts/embed-icon.js` 将 `assets/icon.ico` 写入可执行文件。
+打包脚本会在 `afterPack` 阶段调用 `scripts/embed-icon.js` 将 `assets/icon.ico` 写入可执行文件。详细的模块划分、数据流与维护发版规范见 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) 与 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## 目录结构
 

@@ -424,6 +424,7 @@
 
     $('quickStationSelect').addEventListener('change', async (e) => {
       const nextId = e.target.value;
+      if (!nextId) return;
       try {
         state.config = await api.setActiveStation(nextId);
         renderStationHeader();
@@ -436,6 +437,10 @@
     });
 
     $('quotaBadgeBtn').addEventListener('click', () => {
+      if (!getActiveStation()) {
+        openSettingsModal();
+        return;
+      }
       syncActiveStation(false);
     });
   }
@@ -445,21 +450,23 @@
     const stations = state.config?.stations || [];
     const active = getActiveStation();
 
-    sel.innerHTML = stations
-      .map(
-        (s) =>
-          `<option value="${escapeHtml(s.id)}" ${
-            s.id === active?.id ? 'selected' : ''
-          }>${escapeHtml(s.name)}</option>`
-      )
-      .join('');
+    sel.innerHTML = stations.length
+      ? stations
+          .map(
+            (s) =>
+              `<option value="${escapeHtml(s.id)}" ${
+                s.id === active?.id ? 'selected' : ''
+              }>${escapeHtml(s.name)}</option>`
+          )
+          .join('')
+      : '<option value="">未配置站点</option>';
 
     const dot = $('stationStatusDot');
     const qText = $('quotaText');
 
     if (!active || !active.key) {
       dot.classList.add('warn');
-      qText.textContent = '未配置 Key';
+      qText.textContent = stations.length ? '未配置 Key' : '去配置站点';
       return;
     }
 
@@ -709,12 +716,10 @@
 
     // Fallback defaults if relay hasn't synced or returned 0 image models
     if (list.length === 0) {
+      const fallbackIds = Array.from(new Set([active?.defaultModel, 'gpt-image-1'].filter(Boolean)));
       list = cached.length > 0
         ? cached
-        : [
-            { id: active?.defaultModel || 'gw/gpt-image-2.6', isImage: true, priceText: '' },
-            { id: 'gpt-image-1', isImage: true, priceText: '' }
-          ];
+        : fallbackIds.map((id) => ({ id, isImage: true, priceText: '' }));
     }
 
     sel.innerHTML = list
@@ -1516,9 +1521,10 @@
 
     renderDualRoleSelects();
 
-    listEl.innerHTML = stations
-      .map(
-        (s) => `
+    listEl.innerHTML = stations.length
+      ? stations
+          .map(
+            (s) => `
         <div class="station-item ${s.id === state.editingStationId ? 'selected' : ''}" data-st-id="${escapeHtml(s.id)}">
           <div class="station-item-top">
             <span class="station-item-name">${escapeHtml(s.name)}</span>
@@ -1530,8 +1536,9 @@
           <div class="station-item-url">${escapeHtml(s.url)}</div>
         </div>
       `
-      )
-      .join('');
+          )
+          .join('')
+      : '<div style="padding:14px 10px;font-size:12px;color:var(--text-muted);text-align:center;">暂无已保存站点，请在右侧填写或粘贴连接串新增</div>';
 
     listEl.querySelectorAll('.station-item').forEach((el) => {
       el.addEventListener('click', () => {
@@ -1559,14 +1566,16 @@
         )
         .join('');
 
-    imgSel.innerHTML = stations
-      .map(
-        (s) =>
-          `<option value="${escapeHtml(s.id)}" ${s.id === activeId ? 'selected' : ''}>${escapeHtml(
-            s.name
-          )}${s.defaultModel ? ` · ${escapeHtml(s.defaultModel)}` : ''}</option>`
-      )
-      .join('');
+    imgSel.innerHTML = stations.length
+      ? stations
+          .map(
+            (s) =>
+              `<option value="${escapeHtml(s.id)}" ${s.id === activeId ? 'selected' : ''}>${escapeHtml(
+                s.name
+              )}${s.defaultModel ? ` · ${escapeHtml(s.defaultModel)}` : ''}</option>`
+          )
+          .join('')
+      : '<option value="">未配置站点</option>';
   }
 
   function selectStationForEdit(stationId) {
@@ -1592,7 +1601,7 @@
       $('stKeyInput').value = found.key || '';
       $('stApiModeSelect').value = found.apiMode || 'images';
       $('stTimeoutInput').value = found.timeoutSec || 180;
-      $('stDefaultModelInput').value = found.defaultModel || 'gw/gpt-image-2.6';
+      $('stDefaultModelInput').value = found.defaultModel || 'gpt-image-1';
       $('stDefaultChatModelInput').value = found.defaultChatModel || '';
       $('stVisionSelect').value = found.supportsVision || 'auto';
       $('stToolsSelect').value = found.supportsTools || 'auto';
@@ -2257,14 +2266,16 @@
     if (!sel) return;
 
     // Populate per-session Image Station selectors in both Agent and Direct bars
-    const stationOptsHtml = stations
-      .map(
-        (s) =>
-          `<option value="${escapeHtml(s.id)}" ${
-            s.id === imgStation?.id ? 'selected' : ''
-          }>${escapeHtml(s.name)}</option>`
-      )
-      .join('');
+    const stationOptsHtml = stations.length
+      ? stations
+          .map(
+            (s) =>
+              `<option value="${escapeHtml(s.id)}" ${
+                s.id === imgStation?.id ? 'selected' : ''
+              }>${escapeHtml(s.name)}</option>`
+          )
+          .join('')
+      : '<option value="">未配置生图站</option>';
     if ($('agentImageStationSelect')) $('agentImageStationSelect').innerHTML = stationOptsHtml;
     if ($('directImageStationSelect')) $('directImageStationSelect').innerHTML = stationOptsHtml;
 
@@ -2275,12 +2286,10 @@
     const cached = Array.isArray(imgStation?.cachedModels) ? imgStation.cachedModels : [];
     let list = state.chatShowAllModels ? cached : cached.filter((m) => m.isImage);
     if (list.length === 0) {
+      const fallbackIds = Array.from(new Set([imgStation?.defaultModel, 'gpt-image-1'].filter(Boolean)));
       list = cached.length > 0
         ? cached
-        : [
-            { id: imgStation?.defaultModel || 'gw/gpt-image-2.6', isImage: true, priceText: '' },
-            { id: 'gpt-image-1', isImage: true, priceText: '' }
-          ];
+        : fallbackIds.map((id) => ({ id, isImage: true, priceText: '' }));
     }
 
     // Ensure curChat.model is always visible in dropdown even if custom
@@ -2338,14 +2347,16 @@
     if (!stSel || !modSel) return;
 
     const activeChatSt = getChatStation(session);
-    stSel.innerHTML = stations
-      .map(
-        (s) =>
-          `<option value="${escapeHtml(s.id)}" ${
-            s.id === activeChatSt?.id ? 'selected' : ''
-          }>${escapeHtml(s.name)}</option>`
-      )
-      .join('');
+    stSel.innerHTML = stations.length
+      ? stations
+          .map(
+            (s) =>
+              `<option value="${escapeHtml(s.id)}" ${
+                s.id === activeChatSt?.id ? 'selected' : ''
+              }>${escapeHtml(s.name)}</option>`
+          )
+          .join('')
+      : '<option value="">未配置聊天站</option>';
 
     const cached = Array.isArray(activeChatSt?.cachedModels) ? activeChatSt.cachedModels : [];
     let chatCandidates = cached

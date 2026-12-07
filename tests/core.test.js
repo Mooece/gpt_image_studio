@@ -46,6 +46,28 @@ test('fresh storage starts clean with no hardcoded stations or keys', () => {
   }
 });
 
+test('packaged portable exe stores data/outputs in PORTABLE_EXECUTABLE_DIR instead of temp unpack dir', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gpt-image-studio-portable-'));
+  const prevPortableDir = process.env.PORTABLE_EXECUTABLE_DIR;
+  try {
+    const fakePortableHost = path.join(tmpRoot, 'user-folder');
+    const fakeTempExe = path.join(tmpRoot, 'temp-unpack', 'GPT Image Studio.exe');
+    fs.mkdirSync(fakePortableHost, { recursive: true });
+    process.env.PORTABLE_EXECUTABLE_DIR = fakePortableHost;
+
+    const fakeApp = {
+      getPath: (name) => (name === 'exe' ? fakeTempExe : path.join(tmpRoot, name || 'userData'))
+    };
+    const storage = new StorageManager(fakeApp, path.join(tmpRoot, 'temp-unpack', 'resources', 'app.asar'));
+    assert.equal(storage.dataDir, path.join(fakePortableHost, 'data'));
+    assert.equal(storage.defaultOutputDir, path.join(fakePortableHost, 'outputs'));
+  } finally {
+    if (prevPortableDir === undefined) delete process.env.PORTABLE_EXECUTABLE_DIR;
+    else process.env.PORTABLE_EXECUTABLE_DIR = prevPortableDir;
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
 test('parseChannelConnectionInput parses NewAPI JSON, escaped JSON, and plain text', () => {
   const r1 = parseChannelConnectionInput(
     '{"_type":"newapi_channel_conn","key":"sk-demo123456","url":"https://api.example.com/v1"}'

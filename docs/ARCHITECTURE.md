@@ -107,12 +107,12 @@
    npm run pack:dir
    ```
    确认 `release/win-unpacked/GPT Image Studio.exe` 生成且图标写入正常。
-5. **推送与打标签**：
+5. **推送并触发自动发版**：
    ```bash
    git add .
    git commit -m "fix: 简述本次改动"
    git push origin main
-   # 如需发布版本标签
+   # 推送 v* 标签后，GitHub Actions (.github/workflows/release.yml) 会自动构建 Windows 便携版 .exe 并发布到 Releases
    git tag -a v1.0.1 -m "v1.0.1"
    git push origin v1.0.1
    ```

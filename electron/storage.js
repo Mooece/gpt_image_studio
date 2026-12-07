@@ -166,13 +166,21 @@ class StorageManager {
     let baseDataDir = path.join(projectRoot, 'data');
     let defaultOutputDir = path.join(projectRoot, 'outputs');
     try {
-      // If running inside packaged asar, projectRoot contains app.asar; use directory next to executable or userData
+      // If running inside packaged asar, resolve persistent portable root:
+      // 1) electron-builder portable .exe sets PORTABLE_EXECUTABLE_DIR to the folder containing the .exe
+      // 2) unpacked release/win-unpacked/ build shares workspace-level ./data & ./outputs
+      // 3) otherwise use exe directory (falls back to userData if read-only, e.g. Program Files)
       if (projectRoot.includes('app.asar')) {
+        const portableEnvDir = String(process.env.PORTABLE_EXECUTABLE_DIR || '').trim();
         const exeDir = path.dirname(app.getPath('exe'));
         const isInsideReleaseDir =
           path.basename(exeDir).toLowerCase() === 'win-unpacked' &&
           path.basename(path.dirname(exeDir)).toLowerCase().startsWith('release');
-        const portableRoot = isInsideReleaseDir ? path.resolve(exeDir, '..', '..') : exeDir;
+        const portableRoot = portableEnvDir
+          ? portableEnvDir
+          : isInsideReleaseDir
+            ? path.resolve(exeDir, '..', '..')
+            : exeDir;
         baseDataDir = path.join(portableRoot, 'data');
         defaultOutputDir = path.join(portableRoot, 'outputs');
       }

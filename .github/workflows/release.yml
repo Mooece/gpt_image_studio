@@ -1,0 +1,97 @@
+name: Release Windows Portable
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (default: v<package.json version>)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify checks and unit tests
+        run: npm run verify
+
+      - name: Build Windows portable exe
+        run: npm run dist
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $tag = if ("${{ github.event_name }}" -eq "push") {
+            "${{ github.ref_name }}"
+          } elseif ("${{ inputs.tag }}".Trim()) {
+            "${{ inputs.tag }}".Trim()
+          } else {
+            "v$($pkg.version)"
+          }
+
+          $exe = Get-ChildItem release -Filter "GPT-Image-Studio-*-portable.exe" | Select-Object -First 1
+          if (-not $exe) {
+            throw "Portable exe artifact not found in release/"
+          }
+
+          $hash = (Get-FileHash -Path $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          $shaFile = Join-Path $exe.DirectoryName "SHA256SUMS.txt"
+          Set-Content -Path $shaFile -Value "$hash  $($exe.Name)" -Encoding ascii
+
+          $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          $bt = [char]96
+          $fence = "$bt$bt$bt"
+          $notesLines = @(
+            "## GPT Image Studio $tag (Windows x64 便携版)",
+            "",
+            "### 下载与使用",
+            "- 直接下载下方单文件 $bt$($exe.Name)$bt，放到任意目录后双击运行，无需安装。",
+            "- 首次打开后点击顶部「站点与 API 设置」，填入生图站 / 对话站地址与 API Key（支持 NewAPI 连接串一键导入）。",
+            "- 配置文件、对话记录和生成图默认保存在 ${bt}.exe${bt} 同级目录的 ${bt}data/${bt} 与 ${bt}outputs/${bt} 下，方便备份与迁移。",
+            "",
+            "### 完整变更",
+            "详见仓库内的 [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$tag/CHANGELOG.md)。",
+            "",
+            "### SHA-256",
+            "${fence}text",
+            "$hash  $($exe.Name)",
+            "$fence"
+          )
+          Set-Content -Path $notesFile -Value ($notesLines -join "`n") -Encoding utf8
+
+          $prevErrPref = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag 2>$null | Out-Null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevErrPref
+
+          if ($exists) {
+            gh release upload $tag $exe.FullName $shaFile --clobber
+            gh release edit $tag --notes-file $notesFile
+          } else {
+            gh release create $tag $exe.FullName $shaFile --title "GPT Image Studio $tag" --notes-file $notesFile
+          }
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to publish GitHub Release for $tag"
+          }

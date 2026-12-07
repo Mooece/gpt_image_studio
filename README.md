@@ -32,6 +32,12 @@
 
 ## 快速开始
 
+### 方式一：直接下载 Windows 便携版（推荐）
+
+前往仓库 [Releases](https://github.com/Mooece/gpt_image_studio/releases) 页面下载最新的 `GPT-Image-Studio-x.x.x-win-x64-portable.exe`，放到任意目录后双击运行即可，无需安装。配置和图库会自动保存在 `.exe` 同级的 `data/` 与 `outputs/` 目录中。
+
+### 方式二：从源码运行
+
 ```bash
 git clone https://github.com/Mooece/gpt_image_studio.git
 cd gpt_image_studio
